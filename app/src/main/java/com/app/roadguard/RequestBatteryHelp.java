@@ -22,15 +22,7 @@ import com.google.firebase.database.ServerValue;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Task 1: form to request battery help (vehicle type, issue, location).
- * Task 2: stores the request in Firebase with status "pending".
- * Also used to EDIT a pending request (when started with a "requestId" extra).
- *
- * Realtime Database: requests/{requestId}
- *   requestId, userId, userName, userContact, serviceType,
- *   vehicleType, issue, description, location, status, createdAt
- */
+
 public class RequestBatteryHelp extends AppCompatActivity {
 
     public static final String STATUS_PENDING = "pending";
@@ -40,7 +32,7 @@ public class RequestBatteryHelp extends AppCompatActivity {
     EditText Description, Location;
     Button Submit;
     TextView Back;
-    String editId; // null = new request, otherwise the request being edited
+    String editId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,7 +52,6 @@ public class RequestBatteryHelp extends AppCompatActivity {
         VehicleType.setAdapter(makeAdapter(R.array.vehicle_types));
         Issue.setAdapter(makeAdapter(R.array.battery_issues));
 
-        // Edit mode: pre-fill the form with the existing request
         editId = getIntent().getStringExtra("requestId");
         if (editId != null) {
             VehicleType.setSelection(((ArrayAdapter<String>) VehicleType.getAdapter()).getPosition(getIntent().getStringExtra("vehicle")));
@@ -73,7 +64,6 @@ public class RequestBatteryHelp extends AppCompatActivity {
         Back.setOnClickListener(v -> finish());
 
         Submit.setOnClickListener(view -> {
-            // ---- Validations ----
             if (VehicleType.getSelectedItemPosition() == 0) {
                 Toast.makeText(this, "Select vehicle type", Toast.LENGTH_SHORT).show();
                 return;
@@ -110,7 +100,6 @@ public class RequestBatteryHelp extends AppCompatActivity {
                 return;
             }
 
-            // ---- Save to Firebase: new request (pending) or update the edited one ----
             DatabaseReference requests = UserRepository.users().getParent().child("requests");
             String id = editId != null ? editId : requests.push().getKey();
 
@@ -148,7 +137,6 @@ public class RequestBatteryHelp extends AppCompatActivity {
         Submit.setText(loading ? "Sending..." : editId == null ? "Request help" : "Update request");
     }
 
-    /** Spinner adapter that greys out the first (placeholder) item. */
     private ArrayAdapter<String> makeAdapter(int arrayRes) {
         String[] items = getResources().getStringArray(arrayRes);
         return new ArrayAdapter<String>(this, R.layout.item_spinner, items) {

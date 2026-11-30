@@ -8,15 +8,10 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
-/**
- * Realtime Database structure:
- * users/{userId}: name, email, contact, passwordHash, passwordSalt,
- *                 securityQuestion, answerHash, answerSalt
- */
+
 public class UserRepository {
 
     public interface Callback {
-        /** user is null when nothing was found. */
         void onResult(DataSnapshot user);
 
         void onError(String message);

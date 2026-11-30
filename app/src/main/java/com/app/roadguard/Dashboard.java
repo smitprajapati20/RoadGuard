@@ -10,7 +10,6 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-/** Home page. Shows a welcome message and links to Profile, Change password and Log out. */
 public class Dashboard extends AppCompatActivity {
 
     SharedPreferences sp;
@@ -24,7 +23,6 @@ public class Dashboard extends AppCompatActivity {
 
         sp = getSharedPreferences(ConstantSP.DataB, MODE_PRIVATE);
 
-        // Not logged in -> back to the login screen
         if (sp.getString(ConstantSP.userid, "").isEmpty()) {
             goToLogin();
             return;
@@ -66,7 +64,6 @@ public class Dashboard extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Name may have changed on the Edit profile screen
         if (WelcomeName != null) {
             String name = sp.getString(ConstantSP.name, "");
             WelcomeName.setText(name.isEmpty() ? "Driver" : name);

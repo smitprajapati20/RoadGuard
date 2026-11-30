@@ -9,9 +9,7 @@ import java.util.Locale;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/** Salted PBKDF2 hashing for passwords and security answers. Never store plain text. */
 public class PasswordUtil {
-
     private static final int ITERATIONS = 10000;
     private static final int KEY_LENGTH = 256;
 
@@ -39,7 +37,6 @@ public class PasswordUtil {
         return MessageDigest.isEqual(hash(value, salt).getBytes(), expectedHash.getBytes());
     }
 
-    /** Security answers are compared case-insensitively and without extra spaces. */
     public static String normalizeAnswer(String answer) {
         return answer.trim().toLowerCase(Locale.ROOT);
     }

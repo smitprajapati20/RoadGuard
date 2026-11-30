@@ -13,8 +13,6 @@ import com.google.firebase.database.ServerValue;
 
 import java.util.HashMap;
 import java.util.Map;
-
-/** Post-service feedback: saves rating + comment on the request and marks it "completed". */
 public class Feedback extends AppCompatActivity {
 
     @Override

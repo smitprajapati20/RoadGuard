@@ -21,22 +21,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
-/** Shows the user's latest request. Edit / Cancel are allowed only while status is "pending". */
 public class MyRequest extends AppCompatActivity {
 
-    // Predefined technicians: {name, phone}
     private static final String[][] TECHNICIANS = {
             {"Rahul Sharma", "9876543210"},
             {"Amit Patel", "9876501234"},
             {"Suresh Kumar", "9898989898"},
             {"Imran Khan", "9123456780"}};
-    private static final long ASSIGN_AFTER_MS = 60000; // demo: technician assigned after 1 minute
+    private static final long ASSIGN_AFTER_MS = 60000;
 
     SharedPreferences sp;
     TextView Status, Details;
     Button Edit, Cancel, BtnFeedback;
     DatabaseReference requests;
-    DataSnapshot cur; // latest request (null if none)
+    DataSnapshot cur;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,7 +52,9 @@ public class MyRequest extends AppCompatActivity {
 
         findViewById(R.id.txtBack).setOnClickListener(v -> finish());
 
-        // Edit: reopen the request form with the current values
+        findViewById(R.id.btnHistory).setOnClickListener(v ->
+                startActivity(new Intent(this, RequestHistory.class)));
+
         Edit.setOnClickListener(v -> startActivity(new Intent(this, RequestBatteryHelp.class)
                 .putExtra("requestId", cur.getKey())
                 .putExtra("vehicle", get("vehicleType"))
@@ -62,11 +62,9 @@ public class MyRequest extends AppCompatActivity {
                 .putExtra("description", get("description"))
                 .putExtra("location", get("location"))));
 
-        // Feedback: after the service (technician assigned)
         BtnFeedback.setOnClickListener(v -> startActivity(new Intent(this, Feedback.class)
                 .putExtra("requestId", cur.getKey())));
 
-        // Cancel: set status to "cancelled"
         Cancel.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("Cancel request")
                 .setMessage("Do you want to cancel this request?")
