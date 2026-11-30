@@ -116,7 +116,7 @@ public class RequestHistory extends AppCompatActivity {
 
             card.addView(txtStatus);
 
-            String details = get(data, "vehicleType") + " - " + get(data, "issue")
+            String details = RequestHelper.title(data)
                     + "\nLocation: " + get(data, "location");
 
             if (!get(data, "description").isEmpty()) {
@@ -159,12 +159,7 @@ public class RequestHistory extends AppCompatActivity {
 
             if (status.equals("pending")) {
                 addButton(card, "Edit request", true, () -> {
-                    startActivity(new Intent(this, RequestBatteryHelp.class)
-                            .putExtra("requestId", requestId)
-                            .putExtra("vehicle", get(data, "vehicleType"))
-                            .putExtra("issue", get(data, "issue"))
-                            .putExtra("description", get(data, "description"))
-                            .putExtra("location", get(data, "location")));
+                    startActivity(RequestHelper.editIntent(this,data));
                 });
 
                 addButton(card, "Cancel request", false, () ->

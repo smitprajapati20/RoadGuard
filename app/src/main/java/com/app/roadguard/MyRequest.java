@@ -55,12 +55,12 @@ public class MyRequest extends AppCompatActivity {
         findViewById(R.id.btnHistory).setOnClickListener(v ->
                 startActivity(new Intent(this, RequestHistory.class)));
 
-        Edit.setOnClickListener(v -> startActivity(new Intent(this, RequestBatteryHelp.class)
-                .putExtra("requestId", cur.getKey())
-                .putExtra("vehicle", get("vehicleType"))
-                .putExtra("issue", get("issue"))
-                .putExtra("description", get("description"))
-                .putExtra("location", get("location"))));
+        Edit.setOnClickListener(v -> startActivity(RequestHelper.editIntent(this,cur)));
+//                .putExtra("requestId", cur.getKey())
+//                .putExtra("vehicle", get("vehicleType"))
+//                .putExtra("issue", get("issue"))
+//                .putExtra("description", get("description"))
+//                .putExtra("location", get("location")));
 
         BtnFeedback.setOnClickListener(v -> startActivity(new Intent(this, Feedback.class)
                 .putExtra("requestId", cur.getKey())));
@@ -107,7 +107,7 @@ public class MyRequest extends AppCompatActivity {
         BtnFeedback.setVisibility(View.GONE);
         if (cur == null) {
             Status.setText("No requests yet");
-            Details.setText("Request battery help from the home screen.");
+            Details.setText("Request help from the Services page");
             return;
         }
 
@@ -135,7 +135,7 @@ public class MyRequest extends AppCompatActivity {
         BtnFeedback.setVisibility(status.equals("assigned") ? View.VISIBLE : View.GONE);
 
         Status.setText("Status: " + status.toUpperCase());
-        Details.setText(get("vehicleType") + " - " + get("issue")
+        Details.setText(RequestHelper.title(cur)
                 + "\nLocation: " + get("location")
                 + (get("description").isEmpty() ? "" : "\nNote: " + get("description"))
                 + (!tName.isEmpty() ? "\n\nTechnician: " + tName + "\nPhone: " + tPhone

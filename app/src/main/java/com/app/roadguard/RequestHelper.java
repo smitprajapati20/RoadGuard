@@ -1,0 +1,45 @@
+package com.app.roadguard;
+
+import android.content.Context;
+import android.content.Intent;
+
+import com.google.firebase.database.DataSnapshot;
+
+/** Service-aware display and edit routing shared by MyRequest and RequestHistory. */
+public class RequestHelper {
+
+    public static boolean isFuel(DataSnapshot d) {
+        return RequestFuelHelp.SERVICE_FUEL.equals(UserRepository.str(d, "serviceType"));
+    }
+
+    /** First line of a request card, e.g. "Fuel: Petrol (Indian Oil) - 5 liters". */
+    public static String title(DataSnapshot d) {
+        if (isFuel(d)) {
+            Double qty = d.child("quantity").getValue(Double.class);
+            return "Fuel: " + UserRepository.str(d, "fuelType")
+                    + " (" + UserRepository.str(d, "brand") + ")"
+                    + (qty == null ? "" : " - " + RequestFuelHelp.formatQuantity(qty)
+                    + " " + UserRepository.str(d, "unit"));
+        }
+        return UserRepository.str(d, "vehicleType") + " - " + UserRepository.str(d, "issue");
+    }
+
+    /** Opens the right edit form, pre-filled, for a pending request. */
+    public static Intent editIntent(Context ctx, DataSnapshot d) {
+        if (isFuel(d)) {
+            Double qty = d.child("quantity").getValue(Double.class);
+            return new Intent(ctx, RequestFuelHelp.class)
+                    .putExtra("requestId", d.getKey())
+                    .putExtra("fuelType", UserRepository.str(d, "fuelType"))
+                    .putExtra("brand", UserRepository.str(d, "brand"))
+                    .putExtra("quantity", qty == null ? "" : RequestFuelHelp.formatQuantity(qty))
+                    .putExtra("location", UserRepository.str(d, "location"));
+        }
+        return new Intent(ctx, RequestBatteryHelp.class)
+                .putExtra("requestId", d.getKey())
+                .putExtra("vehicle", UserRepository.str(d, "vehicleType"))
+                .putExtra("issue", UserRepository.str(d, "issue"))
+                .putExtra("description", UserRepository.str(d, "description"))
+                .putExtra("location", UserRepository.str(d, "location"));
+    }
+}

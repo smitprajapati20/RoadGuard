@@ -27,4 +27,22 @@
         <item>Loose or corroded terminals</item>
         <item>Other (describe below)</item>
     </string-array>
+
+    <string-array name="fuel_types">
+        <item>Select fuel type</item>
+        <item>Petrol</item>
+        <item>Diesel</item>
+        <item>CNG</item>
+    </string-array>
+
+    <string-array name="fuel_brands">
+        <item>Select fuel brand</item>
+        <item>Indian Oil</item>
+        <item>HP (Hindustan Petroleum)</item>
+        <item>Bharat Petroleum (BPCL)</item>
+        <item>Jio-bp</item>
+        <item>Nayara Energy</item>
+        <item>Shell</item>
+        <item>Any available brand</item>
+    </string-array>
 </resources>
