@@ -35,13 +35,14 @@ public class Feedback extends AppCompatActivity {
             }
 
             Map<String, Object> m = new HashMap<>();
-            m.put("status", "completed");
+//            m.put("status", "completed");
             m.put("rating", (int) rating.getRating());
             m.put("comment", comment.getText().toString().trim());
             m.put("feedbackAt", ServerValue.TIMESTAMP);
 
             submit.setEnabled(false);
-            UserRepository.users().getParent().child("requests").child(requestId).updateChildren(m)
+//            UserRepository.users().getParent().child("requests").child(requestId).updateChildren(m)
+            RequestRepository.setStatus(requestId, RequestRepository.COMPLETED, m)
                     .addOnSuccessListener(unused -> {
                         Toast.makeText(this, "Thank you for your feedback!", Toast.LENGTH_LONG).show();
                         finish();

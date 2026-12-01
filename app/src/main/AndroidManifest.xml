@@ -26,9 +26,6 @@
             android:name=".Feedback"
             android:exported="false" />
         <activity
-            android:name=".MyRequest"
-            android:exported="false" />
-        <activity
             android:name=".RequestBatteryHelp"
             android:exported="false" />
         <activity

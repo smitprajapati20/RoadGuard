@@ -1,58 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/main_background"
-    android:fillViewport="true"
-    android:scrollbars="none"
+    android:orientation="vertical"
     tools:context=".RequestHistory">
 
+    <!-- Pinned top bar: stays on screen while the list scrolls -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="12dp"
         android:paddingHorizontal="24dp"
-        android:paddingVertical="32dp">
+        android:paddingTop="24dp">
 
-        <TextView
+        <FrameLayout
             android:id="@+id/txtBack"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_icon_tile"
             android:clickable="true"
+            android:contentDescription="Back"
             android:focusable="true"
-            android:gravity="center_vertical"
-            android:minHeight="48dp"
-            android:text="←  Back"
-            android:textColor="@color/selected_icon"
-            android:textSize="15sp"
-            android:textStyle="bold"/>
+            android:foreground="?attr/selectableItemBackground">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:text="←"
+                android:textColor="@color/selected_icon"
+                android:textSize="20sp"
+                android:textStyle="bold"/>
+        </FrameLayout>
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Task History"
-            android:textColor="@color/primary_text"
-            android:textSize="28sp"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:id="@+id/txtEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:gravity="center"
-            android:text="No task history found."
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:text="Request history"
             android:textColor="@color/secondary_text"
             android:textSize="15sp"
-            android:visibility="gone"/>
+            android:textStyle="bold"/>
+    </LinearLayout>
+
+    <!-- Thin divider under the pinned bar -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:alpha="0.25"
+        android:background="@color/hint_text"/>
+
+    <!-- Only this part scrolls -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:scrollbars="none">
 
         <LinearLayout
-            android:id="@+id/requestList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"/>
+            android:orientation="vertical"
+            android:paddingBottom="32dp"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="24dp">
 
-    </LinearLayout>
-</ScrollView>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:letterSpacing="-0.02"
+                android:text="Your requests"
+                android:textColor="@color/primary_text"
+                android:textSize="28sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Tap a request to see details, edit or cancel it."
+                android:textColor="@color/secondary_text"
+                android:textSize="14sp"/>
+
+            <!-- Empty state: shown by RequestHistory.java when there are no requests -->
+            <TextView
+                android:id="@+id/txtEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:background="@drawable/bg_card"
+                android:drawablePadding="12dp"
+                android:drawableTop="@drawable/ic_location"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:padding="32dp"
+                android:text="No requests yet\nYour battery and fuel requests will appear here."
+                android:textColor="@color/secondary_text"
+                android:textSize="14sp"
+                android:visibility="gone"/>
+
+            <!-- Request cards are added here by RequestHistory.java -->
+            <LinearLayout
+                android:id="@+id/requestList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"/>
+
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>

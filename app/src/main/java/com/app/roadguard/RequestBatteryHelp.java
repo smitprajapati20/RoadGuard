@@ -100,8 +100,9 @@ public class RequestBatteryHelp extends AppCompatActivity {
                 return;
             }
 
-            DatabaseReference requests = UserRepository.users().getParent().child("requests");
-            String id = editId != null ? editId : requests.push().getKey();
+//            DatabaseReference requests = UserRepository.users().getParent().child("requests");
+//            String id = editId != null ? editId : requests.push().getKey();
+            String id = editId != null ? editId : RequestRepository.newId();
 
             Map<String, Object> request = new HashMap<>();
             request.put("vehicleType", vehicle_text);
@@ -109,20 +110,21 @@ public class RequestBatteryHelp extends AppCompatActivity {
             request.put("description", description_text);
             request.put("location", location_text);
             if (editId == null) {
-                request.put("requestId", id);
+//                request.put("requestId", id);
                 request.put("userId", userId);
                 request.put("userName", sp.getString(ConstantSP.name, ""));
                 request.put("userContact", sp.getString(ConstantSP.contact, ""));
                 request.put("serviceType", "battery");
-                request.put("status", STATUS_PENDING);
-                request.put("createdAt", ServerValue.TIMESTAMP);
+//                request.put("status", STATUS_PENDING);
+//                request.put("createdAt", ServerValue.TIMESTAMP);
             }
 
             setLoading(true);
-            (editId == null ? requests.child(id).setValue(request) : requests.child(id).updateChildren(request))
+//            (editId == null ? requests.child(id).setValue(request) : requests.child(id).updateChildren(request))
+            (editId == null ? RequestRepository.create(id, request) : RequestRepository.update(id, request))
                     .addOnSuccessListener(unused -> {
                         Toast.makeText(this, editId == null ? "Request sent! Status: Pending" : "Request updated", Toast.LENGTH_LONG).show();
-                        if (editId == null) startActivity(new Intent(this, MyRequest.class));
+                        if (editId == null) startActivity(new Intent(this, RequestHistory.class));
                         finish();
                     })
                     .addOnFailureListener(e -> {

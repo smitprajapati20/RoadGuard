@@ -14,7 +14,7 @@ public class Dashboard extends AppCompatActivity {
 
     SharedPreferences sp;
     TextView WelcomeName;
-    View CardServices, CardMyRequest, CardProfile, CardChangePassword, CardLogout;
+    View CardServices, CardMyRequests, CardProfile, CardChangePassword, CardLogout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,7 +32,7 @@ public class Dashboard extends AppCompatActivity {
 
         WelcomeName = findViewById(R.id.txtWelcomeName);
         CardServices = findViewById(R.id.cardServices);
-        CardMyRequest = findViewById(R.id.cardMyRequest);
+        CardMyRequests = findViewById(R.id.cardMyRequest);
         CardProfile = findViewById(R.id.cardProfile);
         CardChangePassword = findViewById(R.id.cardChangePassword);
         CardLogout = findViewById(R.id.cardLogout);
@@ -40,8 +40,8 @@ public class Dashboard extends AppCompatActivity {
         CardServices.setOnClickListener(v ->
                 startActivity(new Intent(Dashboard.this, Services.class)));
 
-        CardMyRequest.setOnClickListener(v ->
-                startActivity(new Intent(Dashboard.this, MyRequest.class)));
+        CardMyRequests.setOnClickListener(v ->
+                startActivity(new Intent(Dashboard.this, RequestHistory.class)));
 
         CardProfile.setOnClickListener(v ->
                 startActivity(new Intent(Dashboard.this, Profile.class)));

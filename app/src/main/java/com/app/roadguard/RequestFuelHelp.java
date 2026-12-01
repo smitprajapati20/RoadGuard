@@ -159,7 +159,7 @@ public class RequestFuelHelp extends AppCompatActivity {
             (editId == null ? requests.child(id).setValue(request) : requests.child(id).updateChildren(request))
                     .addOnSuccessListener(unused -> {
                         Toast.makeText(this, editId == null ? "Request sent! Status: Pending" : "Request updated", Toast.LENGTH_LONG).show();
-                        if (editId == null) startActivity(new Intent(this, MyRequest.class));
+                        if (editId == null) startActivity(new Intent(this, RequestHistory.class));
                         finish();
                     })
                     .addOnFailureListener(e -> {
