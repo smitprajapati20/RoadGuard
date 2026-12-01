@@ -5,7 +5,7 @@ import android.content.Intent;
 
 import com.google.firebase.database.DataSnapshot;
 
-/** Service-aware display and edit routing shared by MyRequest and RequestHistory. */
+/** Service-aware display and edit routing used by RequestHistory. */
 public class RequestHelper {
 
     public static boolean isFuel(DataSnapshot d) {
@@ -22,6 +22,19 @@ public class RequestHelper {
                     + " " + UserRepository.str(d, "unit"));
         }
         return UserRepository.str(d, "vehicleType") + " - " + UserRepository.str(d, "issue");
+    }
+
+    /** Estimated price saved with a fuel request, e.g. "\u20B9473.50". Empty if none was saved. */
+    public static String price(DataSnapshot d) {
+        Double p = d.child("estimatedPrice").getValue(Double.class);
+        return p == null ? "" : FuelPricing.rupees(p);
+    }
+
+    /** Rate used for that estimate, e.g. "\u20B9102.15 per liter". Empty if none was saved. */
+    public static String rate(DataSnapshot d) {
+        Double r = d.child("ratePerUnit").getValue(Double.class);
+        if (r == null) return "";
+        return FuelPricing.rupees(r) + " per " + ("kg".equals(UserRepository.str(d, "unit")) ? "kg" : "liter");
     }
 
     /** Opens the right edit form, pre-filled, for a pending request. */

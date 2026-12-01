@@ -138,6 +138,50 @@
             android:textColorHint="@color/hint_text"
             android:textSize="15sp"/>
 
+        <!-- Estimated price: updates live as fuel type / quantity / rates change -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Estimated price"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="13sp"/>
+
+                <TextView
+                    android:id="@+id/txtEstimateRate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Select a fuel type to see the rate"
+                    android:textColor="@color/hint_text"
+                    android:textSize="12sp"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/txtEstimatePrice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="—"
+                android:textColor="@color/primary_text"
+                android:textSize="24sp"
+                android:textStyle="bold"/>
+        </LinearLayout>
+
         <!-- Location -->
         <TextView
             android:layout_width="wrap_content"

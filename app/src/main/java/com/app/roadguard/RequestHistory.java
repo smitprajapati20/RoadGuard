@@ -1,223 +1,3 @@
-//
-//package com.app.roadguard;
-//
-//import android.content.Intent;
-//import android.content.SharedPreferences;
-//import android.graphics.Typeface;
-//import android.os.Bundle;
-//import android.view.Gravity;
-//import android.view.View;
-//import android.widget.Button;
-//import android.widget.LinearLayout;
-//import android.widget.TextView;
-//import android.widget.Toast;
-//
-//import androidx.activity.EdgeToEdge;
-//import androidx.appcompat.app.AlertDialog;
-//import androidx.appcompat.app.AppCompatActivity;
-//
-//import com.google.firebase.database.DataSnapshot;
-//import com.google.firebase.database.DatabaseError;
-//import com.google.firebase.database.DatabaseReference;
-//import com.google.firebase.database.ValueEventListener;
-//
-//import java.text.SimpleDateFormat;
-//import java.util.ArrayList;
-//import java.util.Collections;
-//import java.util.Date;
-//import java.util.List;
-//import java.util.Locale;
-//
-//public class RequestHistory extends AppCompatActivity {
-//
-//    DatabaseReference requests;
-//    LinearLayout requestList;
-//    TextView txtEmpty;
-//    List<DataSnapshot> allRequests = new ArrayList<>();
-//    ValueEventListener listener;
-//
-//    @Override
-//    protected void onCreate(Bundle savedInstanceState) {
-//        super.onCreate(savedInstanceState);
-//        EdgeToEdge.enable(this);
-//        setContentView(R.layout.activity_request_history);
-//
-//        SharedPreferences sp = getSharedPreferences(ConstantSP.DataB, MODE_PRIVATE);
-//
-//        requests = UserRepository.users().getParent().child("requests");
-//        requestList = findViewById(R.id.requestList);
-//        txtEmpty = findViewById(R.id.txtEmpty);
-//
-//        findViewById(R.id.txtBack).setOnClickListener(v -> finish());
-//
-//        String userId = sp.getString(ConstantSP.userid, "");
-//
-//        listener = new ValueEventListener() {
-//            @Override
-//            public void onDataChange(DataSnapshot snapshot) {
-//                allRequests.clear();
-//
-//                for (DataSnapshot data : snapshot.getChildren()) {
-//                    allRequests.add(data);
-//                }
-//
-//                Collections.sort(allRequests, (a, b) ->
-//                        Long.compare(getTime(b), getTime(a)));
-//
-//                showRequests();
-//            }
-//
-//            @Override
-//            public void onCancelled(DatabaseError error) {
-//                Toast.makeText(RequestHistory.this,
-//                        error.getMessage(), Toast.LENGTH_SHORT).show();
-//            }
-//        };
-//
-//        requests.orderByChild("userId").equalTo(userId)
-//                .addValueEventListener(listener);
-//    }
-//
-//    private long getTime(DataSnapshot data) {
-//        Long time = data.child("createdAt").getValue(Long.class);
-//        return time == null ? 0 : time;
-//    }
-//
-//    private String get(DataSnapshot data, String key) {
-//        return UserRepository.str(data, key);
-//    }
-//
-//    private void showRequests() {
-//        requestList.removeAllViews();
-//
-//        txtEmpty.setVisibility(allRequests.isEmpty() ? View.VISIBLE : View.GONE);
-//
-//        for (DataSnapshot data : allRequests) {
-//            String status = get(data, "status");
-//            String technician = get(data, "technicianName");
-//            String phone = get(data, "technicianPhone");
-//
-//            LinearLayout card = new LinearLayout(this);
-//            card.setOrientation(LinearLayout.VERTICAL);
-//            card.setPadding(16, 16, 16, 16);
-//            card.setBackgroundResource(R.drawable.bg_card);
-//
-//            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-//                    -1, -2);
-//            cardParams.topMargin = 16;
-//            requestList.addView(card, cardParams);
-//
-//            TextView txtStatus = new TextView(this);
-//            txtStatus.setText("Status: " + status.toUpperCase());
-//            txtStatus.setTextColor(getColor(R.color.selected_icon));
-//            txtStatus.setTextSize(18);
-////            txtStatus.setTypeface(null, 1);
-//            txtStatus.setTypeface(null, Typeface.BOLD);
-//
-//            card.addView(txtStatus);
-//
-//            String details = RequestHelper.title(data)
-//                    + "\nLocation: " + get(data, "location");
-//
-//            if (!get(data, "description").isEmpty()) {
-//                details += "\nNote: " + get(data, "description");
-//            }
-//
-//            if (!technician.isEmpty()) {
-//                details += "\n\nTechnician: " + technician
-//                        + "\nPhone: " + phone;
-//            }
-//
-//            Long rating = data.child("rating").getValue(Long.class);
-//
-//            if (rating != null) {
-//                details += "\n\nYour rating: " + rating + "/5";
-//
-//                if (!get(data, "comment").isEmpty()) {
-//                    details += "\nComment: " + get(data, "comment");
-//                }
-//            }
-//
-//            Long created = getTime(data);
-//            if (created > 0) {
-//                details += "\n\nDate: " +
-//                        new SimpleDateFormat("dd MMM yyyy, hh:mm a",
-//                                Locale.getDefault()).format(new Date(created));
-//            }
-//
-//            TextView txtDetails = new TextView(this);
-//            txtDetails.setText(details);
-//            txtDetails.setTextColor(getColor(R.color.primary_text));
-//            txtDetails.setTextSize(15);
-//            txtDetails.setLineSpacing(4, 1);
-//            LinearLayout.LayoutParams detailParams =
-//                    new LinearLayout.LayoutParams(-1, -2);
-//            detailParams.topMargin = 12;
-//            card.addView(txtDetails, detailParams);
-//
-//            String requestId = data.getKey();
-//
-//            if (status.equals("pending")) {
-//                addButton(card, "Edit request", true, () -> {
-//                    startActivity(RequestHelper.editIntent(this,data));
-//                });
-//
-//                addButton(card, "Cancel request", false, () ->
-//                        new AlertDialog.Builder(this)
-//                                .setTitle("Cancel request")
-//                                .setMessage("Do you want to cancel this request?")
-//                                .setPositiveButton("Yes, cancel", (d, w) ->
-//                                        requests.child(requestId).child("status")
-//                                                .setValue("cancelled"))
-//                                .setNegativeButton("No", null)
-//                                .show());
-//            }
-//
-//            if (status.equals("assigned")) {
-//                addButton(card, "Service completed - give feedback", true, () ->
-//                        startActivity(new Intent(this, Feedback.class)
-//                                .putExtra("requestId", requestId)));
-//            }
-//        }
-//    }
-//
-//    private void addButton(LinearLayout card, String text,
-//                           boolean primary, Runnable action) {
-//
-//        Button button = new Button(this);
-//
-//        button.setText(text);
-//        button.setAllCaps(false);
-//        button.setTextSize(16);
-//        button.setTypeface(null, Typeface.BOLD);
-//        button.setTextColor(android.graphics.Color.WHITE);
-//        button.setGravity(Gravity.CENTER);
-//        button.setBackgroundResource(R.drawable.bg_primary_button);
-//        button.setBackgroundTintList(null);
-//        button.setPadding(8, 0, 8, 0);
-//
-//        int height = (int) (56 * getResources().getDisplayMetrics().density);
-//
-//        LinearLayout.LayoutParams params =
-//                new LinearLayout.LayoutParams(-1, height);
-//
-//        params.topMargin = (int) (12 * getResources()
-//                .getDisplayMetrics().density);
-//
-//        card.addView(button, params);
-//        button.setOnClickListener(v -> action.run());
-//    }
-//
-//    @Override
-//    protected void onDestroy() {
-//        super.onDestroy();
-//        if (listener != null) {
-//            requests.removeEventListener(listener);
-//        }
-//    }
-//}
-
-
 package com.app.roadguard;
 
 import android.content.Intent;
@@ -241,10 +21,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -264,6 +46,7 @@ public class RequestHistory extends AppCompatActivity {
     private static final long ASSIGN_AFTER_MS = 60000;
 
     DatabaseReference requests;
+    Query query;
     LinearLayout requestList;
     TextView txtEmpty;
     List<DataSnapshot> allRequests = new ArrayList<>();
@@ -277,7 +60,6 @@ public class RequestHistory extends AppCompatActivity {
 
         SharedPreferences sp = getSharedPreferences(ConstantSP.DataB, MODE_PRIVATE);
 
-//        requests = UserRepository.users().getParent().child("requests");
         requests = RequestRepository.requests();
         requestList = findViewById(R.id.requestList);
         txtEmpty = findViewById(R.id.txtEmpty);
@@ -295,10 +77,12 @@ public class RequestHistory extends AppCompatActivity {
                     allRequests.add(data);
                 }
 
+                // Newest first. Requests are then grouped under one date header per day.
                 Collections.sort(allRequests, (a, b) ->
                         Long.compare(getTime(b), getTime(a)));
 
                 showRequests();
+                autoAssignDemo();
             }
 
             @Override
@@ -308,8 +92,8 @@ public class RequestHistory extends AppCompatActivity {
             }
         };
 
-        requests.orderByChild("userId").equalTo(userId)
-                .addValueEventListener(listener);
+        query = requests.orderByChild("userId").equalTo(userId);
+        query.addValueEventListener(listener);
     }
 
     private long getTime(DataSnapshot data) {
@@ -325,41 +109,110 @@ public class RequestHistory extends AppCompatActivity {
         return (int) (value * getResources().getDisplayMetrics().density);
     }
 
+    // ---------------------------------------------------------------- date helpers
+
+    private String dayKey(long millis) {
+        return new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date(millis));
+    }
+
+    /** "Today, 01 Dec 2026" / "Yesterday, 30 Nov 2026" / "Sunday, 29 Nov 2026" */
+    private String dayLabel(long millis) {
+        if (millis <= 0) return "Date unavailable";
+
+        String key = dayKey(millis);
+        String full = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date(millis));
+
+        Calendar cal = Calendar.getInstance();
+        String today = dayKey(cal.getTimeInMillis());
+        cal.add(Calendar.DAY_OF_YEAR, -1);
+        String yesterday = dayKey(cal.getTimeInMillis());
+
+        if (key.equals(today)) return "Today, " + full;
+        if (key.equals(yesterday)) return "Yesterday, " + full;
+        return new SimpleDateFormat("EEEE, dd MMM yyyy", Locale.getDefault()).format(new Date(millis));
+    }
+
+    private String formatTime(long millis) {
+        return new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+                .format(new Date(millis));
+    }
+
+    private String formatClock(long millis) {
+        return new SimpleDateFormat("hh:mm a", Locale.getDefault()).format(new Date(millis));
+    }
+
+    private String capitalize(String s) {
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    // ---------------------------------------------------------------- list
+
+    /**
+     * Demo: assign a technician to requests that stayed pending for over 60 seconds.
+     * Runs after the list is drawn. The write goes through RequestRepository, so the
+     * status and its timestamps are set by the server.
+     */
+    private void autoAssignDemo() {
+        for (DataSnapshot data : allRequests) {
+            long created = getTime(data);
+            if (get(data, "status").equals(RequestRepository.PENDING) && created > 0
+                    && System.currentTimeMillis() - created > ASSIGN_AFTER_MS) {
+                String[] t = TECHNICIANS[new Random().nextInt(TECHNICIANS.length)];
+                Map<String, Object> m = new HashMap<>();
+                m.put("technicianName", t[0]);
+                m.put("technicianPhone", t[1]);
+                RequestRepository.setStatus(data.getKey(), RequestRepository.ASSIGNED, m);
+            }
+        }
+    }
+
     private void showRequests() {
         requestList.removeAllViews();
         txtEmpty.setVisibility(allRequests.isEmpty() ? View.VISIBLE : View.GONE);
 
-        int fixedCardHeight = dp(64);
+        String lastGroup = null;
 
         for (DataSnapshot data : allRequests) {
-            String status = get(data, "status");
-            Long created = getTime(data);
+            long created = getTime(data);
+            String group = created > 0 ? dayKey(created) : "none";
 
-            // Auto-assign demo technician if pending > 60s
-            if (status.equals(RequestRepository.PENDING) && created > 0
-                    && System.currentTimeMillis() - created > ASSIGN_AFTER_MS) {
-                String[] t = TECHNICIANS[new Random().nextInt(TECHNICIANS.length)];
-                Map<String, Object> m = new HashMap<>();
-//                m.put("status", "assigned");
-                m.put("technicianName", t[0]);
-                m.put("technicianPhone", t[1]);
-                RequestRepository.setStatus(data.getKey(), RequestRepository.ASSIGNED, m);
-//                requests.child(data.getKey()).updateChildren(m);
+            // New day: add a visible date header
+            if (!group.equals(lastGroup)) {
+                TextView header = new TextView(this);
+                header.setText(dayLabel(created));
+                header.setTextColor(getColor(R.color.secondary_text));
+                header.setTextSize(13);
+                header.setTypeface(null, Typeface.BOLD);
+
+                LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                headerParams.topMargin = lastGroup == null ? dp(4) : dp(24);
+                requestList.addView(header, headerParams);
+                lastGroup = group;
             }
 
-            // Uniform fixed-height horizontal card with title only
+            String status = get(data, "status");
+
+            // Card: title on top, "time - status - estimated price" underneath
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding(dp(16), 0, dp(16), 0);
+            card.setPadding(dp(16), dp(14), dp(16), dp(14));
             card.setBackgroundResource(R.drawable.bg_card);
             card.setClickable(true);
             card.setFocusable(true);
 
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, fixedCardHeight);
-            cardParams.topMargin = dp(12);
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            cardParams.topMargin = dp(10);
             requestList.addView(card, cardParams);
+
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            card.addView(texts, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView txtTitle = new TextView(this);
             txtTitle.setText(RequestHelper.title(data));
@@ -368,10 +221,25 @@ public class RequestHistory extends AppCompatActivity {
             txtTitle.setTypeface(null, Typeface.BOLD);
             txtTitle.setMaxLines(1);
             txtTitle.setEllipsize(TextUtils.TruncateAt.END);
+            texts.addView(txtTitle);
 
-            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            card.addView(txtTitle, titleParams);
+            StringBuilder sub = new StringBuilder();
+            if (created > 0) sub.append(formatClock(created)).append("  \u00B7  ");
+            sub.append(capitalize(status));
+            if (RequestHelper.isFuel(data) && !RequestHelper.price(data).isEmpty()) {
+                sub.append("  \u00B7  Est. ").append(RequestHelper.price(data));
+            }
+
+            TextView txtSub = new TextView(this);
+            txtSub.setText(sub.toString());
+            txtSub.setTextColor(getColor(R.color.secondary_text));
+            txtSub.setTextSize(13);
+            txtSub.setMaxLines(1);
+            txtSub.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            subParams.topMargin = dp(4);
+            texts.addView(txtSub, subParams);
 
             ImageView arrow = new ImageView(this);
             arrow.setImageResource(R.drawable.ic_chevron_right);
@@ -383,6 +251,8 @@ public class RequestHistory extends AppCompatActivity {
             card.setOnClickListener(v -> showRequestDetailsDialog(data));
         }
     }
+
+    // ---------------------------------------------------------------- details dialog
 
     private void showRequestDetailsDialog(DataSnapshot data) {
         String requestId = data.getKey();
@@ -406,6 +276,11 @@ public class RequestHistory extends AppCompatActivity {
         StringBuilder details = new StringBuilder();
         details.append(RequestHelper.title(data))
                 .append("\nLocation: ").append(get(data, "location"));
+
+        if (RequestHelper.isFuel(data) && !RequestHelper.price(data).isEmpty()) {
+            details.append("\nEstimated price: ").append(RequestHelper.price(data))
+                    .append(" (").append(RequestHelper.rate(data)).append(")");
+        }
 
         if (!get(data, "description").isEmpty()) {
             details.append("\nNote: ").append(get(data, "description"));
@@ -468,8 +343,6 @@ public class RequestHistory extends AppCompatActivity {
                         .setMessage("Do you want to cancel this request?")
                         .setPositiveButton("Yes, cancel", (d, w) ->
                                 RequestRepository.setStatus(requestId, RequestRepository.CANCELLED, null))
-//                                requests.child(requestId).child("status")
-//                                        .setValue("cancelled"))
                         .setNegativeButton("No", null)
                         .show();
             });
@@ -507,20 +380,12 @@ public class RequestHistory extends AppCompatActivity {
         parent.addView(button, params);
         button.setOnClickListener(v -> action.run());
     }
-    private String formatTime(long millis) {
-        return new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
-                .format(new Date(millis));
-    }
-
-    private String capitalize(String s) {
-        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
-    }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (listener != null) {
-            requests.removeEventListener(listener);
+        if (query != null && listener != null) {
+            query.removeEventListener(listener);
         }
     }
 }

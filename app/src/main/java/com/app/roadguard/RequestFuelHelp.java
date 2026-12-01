@@ -3,6 +3,8 @@ package com.app.roadguard;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -17,8 +19,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.ServerValue;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,8 +37,9 @@ public class RequestFuelHelp extends AppCompatActivity {
     Spinner FuelType, Brand;
     EditText Quantity, Location;
     Button Submit;
-    TextView Back, QuantityLabel;
+    TextView Back, QuantityLabel, EstimatePrice, EstimateRate;
     String editId;
+    ValueEventListener ratesListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +54,8 @@ public class RequestFuelHelp extends AppCompatActivity {
         Brand = findViewById(R.id.spnBrand);
         QuantityLabel = findViewById(R.id.txtQuantityLabel);
         Quantity = findViewById(R.id.edtQuantity);
+        EstimatePrice = findViewById(R.id.txtEstimatePrice);
+        EstimateRate = findViewById(R.id.txtEstimateRate);
         Location = findViewById(R.id.edtLocation);
         Submit = findViewById(R.id.btnSubmitRequest);
 
@@ -69,6 +73,25 @@ public class RequestFuelHelp extends AppCompatActivity {
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
+
+        // Recalculate the estimated price while the user types the quantity
+        Quantity.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                updateEstimate();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        // Live rates from Firebase (fuelPrices/...): the estimate refreshes when a rate changes
+        ratesListener = FuelPricing.listen(this::updateEstimate);
 
         // Edit mode: pre-fill the form from the intent extras
         editId = getIntent().getStringExtra("requestId");
@@ -135,9 +158,12 @@ public class RequestFuelHelp extends AppCompatActivity {
                 return;
             }
 
+            // Price is saved with the request, so history keeps the rate that applied at that time
+            double rate = FuelPricing.rate(fuel_text);
+            double estimate = FuelPricing.estimate(fuel_text, quantity);
+
             // Save to Firebase Realtime Database: requests/<id>
-            DatabaseReference requests = UserRepository.users().getParent().child("requests");
-            String id = editId != null ? editId : requests.push().getKey();
+            String id = editId != null ? editId : RequestRepository.newId();
 
             Map<String, Object> request = new HashMap<>();
             request.put("fuelType", fuel_text);
@@ -145,20 +171,20 @@ public class RequestFuelHelp extends AppCompatActivity {
             request.put("quantity", quantity);
             request.put("unit", unit);
             request.put("location", location_text);
+            request.put("ratePerUnit", rate);
+            request.put("estimatedPrice", estimate);
+            request.put("currency", FuelPricing.CURRENCY);
             if (editId == null) {
-                request.put("requestId", id);
                 request.put("userId", userId);
                 request.put("userName", sp.getString(ConstantSP.name, ""));
                 request.put("userContact", sp.getString(ConstantSP.contact, ""));
                 request.put("serviceType", SERVICE_FUEL);
-                request.put("status", RequestBatteryHelp.STATUS_PENDING);
-                request.put("createdAt", ServerValue.TIMESTAMP);
             }
 
             setLoading(true);
-            (editId == null ? requests.child(id).setValue(request) : requests.child(id).updateChildren(request))
+            (editId == null ? RequestRepository.create(id, request) : RequestRepository.update(id, request))
                     .addOnSuccessListener(unused -> {
-                        Toast.makeText(this, editId == null ? "Request sent! Status: Pending" : "Request updated", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, editId == null ? "Request sent! Estimated price: " + FuelPricing.rupees(estimate) : "Request updated", Toast.LENGTH_LONG).show();
                         if (editId == null) startActivity(new Intent(this, RequestHistory.class));
                         finish();
                     })
@@ -181,6 +207,33 @@ public class RequestFuelHelp extends AppCompatActivity {
             QuantityLabel.setText("Quantity (liters)");
             Quantity.setHint("e.g. 5");
         }
+        updateEstimate();
+    }
+
+    /** Shows rate x quantity for the selected fuel. Safe to call at any time. */
+    private void updateEstimate() {
+        if (FuelType.getSelectedItemPosition() == 0) {
+            EstimateRate.setText("Select a fuel type to see the rate");
+            EstimatePrice.setText("—");
+            return;
+        }
+        String fuel = FuelType.getSelectedItem().toString();
+        EstimateRate.setText(FuelPricing.rupees(FuelPricing.rate(fuel))
+                + " per " + FuelPricing.unitShort(fuel) + " · estimate only");
+
+        double qty;
+        try {
+            qty = Double.parseDouble(Quantity.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            qty = 0;
+        }
+        EstimatePrice.setText(qty > 0 ? FuelPricing.rupees(FuelPricing.estimate(fuel, qty)) : "—");
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        FuelPricing.stop(ratesListener);
     }
 
     // 5.0 -> "5", 2.5 -> "2.5"
