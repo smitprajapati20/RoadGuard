@@ -46,6 +46,9 @@ public class RequestTowingHelp extends AppCompatActivity {
         Location = findViewById(R.id.edtLocation);
         Submit = findViewById(R.id.btnSubmitRequest);
 
+        findViewById(R.id.txtViewGarages).setOnClickListener(v ->
+                startActivity(new Intent(this, GarageList.class)));
+
         // Step 2: fill the two dropdowns
         VehicleType.setAdapter(new PlaceholderAdapter(this, R.array.vehicle_types));
         Issue.setAdapter(new PlaceholderAdapter(this, R.array.towing_issues));

@@ -29,7 +29,7 @@ public class RequestBatteryHelp extends AppCompatActivity {
 
     SharedPreferences sp;
     Spinner VehicleType, Issue;
-    EditText Description, Location;
+    EditText Description, Location, Plate;
     Button Submit;
     TextView Back;
     String editId;
@@ -45,6 +45,7 @@ public class RequestBatteryHelp extends AppCompatActivity {
         Back = findViewById(R.id.txtBack);
         VehicleType = findViewById(R.id.spnVehicleType);
         Issue = findViewById(R.id.spnIssue);
+        Plate = findViewById(R.id.edtNumberPlate);
         Description = findViewById(R.id.edtDescription);
         Location = findViewById(R.id.edtLocation);
         Submit = findViewById(R.id.btnSubmitRequest);
@@ -53,13 +54,14 @@ public class RequestBatteryHelp extends AppCompatActivity {
         Issue.setAdapter(makeAdapter(R.array.battery_issues));
 
         editId = getIntent().getStringExtra("requestId");
-        if (editId != null) {
+        if (getIntent().hasExtra("location")) {   // edit or "Request again": prefill
             VehicleType.setSelection(((ArrayAdapter<String>) VehicleType.getAdapter()).getPosition(getIntent().getStringExtra("vehicle")));
             Issue.setSelection(((ArrayAdapter<String>) Issue.getAdapter()).getPosition(getIntent().getStringExtra("issue")));
             Description.setText(getIntent().getStringExtra("description"));
             Location.setText(getIntent().getStringExtra("location"));
-            Submit.setText("Update request");
+            Plate.setText(NumberPlate.format(getIntent().getStringExtra("numberPlate")));
         }
+        if (editId != null) Submit.setText("Update request");
 
         Back.setOnClickListener(v -> finish());
 
@@ -68,6 +70,14 @@ public class RequestBatteryHelp extends AppCompatActivity {
                 Toast.makeText(this, "Select vehicle type", Toast.LENGTH_SHORT).show();
                 return;
             }
+
+            String plate_text = NumberPlate.clean(Plate.getText().toString());
+            if (!NumberPlate.isValid(plate_text)) {
+                Plate.setError("Enter a valid number plate, e.g. GJ01AB1234");
+                Plate.requestFocus();
+                return;
+            }
+
             if (Issue.getSelectedItemPosition() == 0) {
                 Toast.makeText(this, "Select the issue", Toast.LENGTH_SHORT).show();
                 return;
@@ -106,6 +116,7 @@ public class RequestBatteryHelp extends AppCompatActivity {
 
             Map<String, Object> request = new HashMap<>();
             request.put("vehicleType", vehicle_text);
+            request.put("numberPlate", plate_text);
             request.put("issue", issue_text);
             request.put("description", description_text);
             request.put("location", location_text);

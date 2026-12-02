@@ -20,8 +20,12 @@ public class RequestHelper {
     public static String title(DataSnapshot d) {
         if (isFuel(d)) {
             Double qty = d.child("quantity").getValue(Double.class);
+            String brand = UserRepository.str(d, "assignedBrand");
+            if (brand.isEmpty()) {
+                brand = UserRepository.str(d, "brand");
+            }
             return "Fuel: " + UserRepository.str(d, "fuelType")
-                    + " (" + UserRepository.str(d, "brand") + ")"
+                    + " (" + brand + ")"
                     + (qty == null ? "" : " - " + RequestFuelHelp.formatQuantity(qty)
                     + " " + UserRepository.str(d, "unit"));
         }
@@ -52,6 +56,8 @@ public class RequestHelper {
                     .putExtra("requestId", d.getKey())
                     .putExtra("fuelType", UserRepository.str(d, "fuelType"))
                     .putExtra("brand", UserRepository.str(d, "brand"))
+                    .putExtra("assignedBrand", UserRepository.str(d, "assignedBrand"))
+                    .putExtra("fuelDay", UserRepository.str(d, "fuelDay"))
                     .putExtra("numberPlate", UserRepository.str(d, "numberPlate"))
                     .putExtra("quantity", qty == null ? "" : RequestFuelHelp.formatQuantity(qty))
                     .putExtra("location", UserRepository.str(d, "location"));

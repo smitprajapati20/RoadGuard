@@ -157,10 +157,24 @@ public class RequestHistory extends AppCompatActivity {
             long created = getTime(data);
             if (get(data, "status").equals(RequestRepository.PENDING) && created > 0
                     && System.currentTimeMillis() - created > ASSIGN_AFTER_MS) {
-                String[] t = TECHNICIANS[new Random().nextInt(TECHNICIANS.length)];
                 Map<String, Object> m = new HashMap<>();
-                m.put("technicianName", t[0]);
-                m.put("technicianPhone", t[1]);
+
+                if (RequestHelper.isFuel(data)) {
+                    // Fuel: the brand was already assigned when the request was made. Nothing to add.
+                } else if (RequestHelper.isTowing(data)) {
+                    // Towing: assign a garage (random for now, see Garages.random())
+                    Garages.Garage garage = Garages.random();
+                    m.put("garageName", garage.name);
+                    m.put("garagePhone", garage.phone);
+                    m.put("garageAddress", garage.address);
+                    m.put("garageLat", garage.lat);
+                    m.put("garageLng", garage.lng);
+                } else {
+                    // Battery: assign a technician
+                    String[] t = TECHNICIANS[new Random().nextInt(TECHNICIANS.length)];
+                    m.put("technicianName", t[0]);
+                    m.put("technicianPhone", t[1]);
+                }
                 RequestRepository.setStatus(data.getKey(), RequestRepository.ASSIGNED, m);
             }
         }
@@ -288,15 +302,25 @@ public class RequestHistory extends AppCompatActivity {
                     .append(" (").append(RequestHelper.rate(data)).append(")");
         }
 
-        if (!get(data, "description").isEmpty()) {
-            details.append("\nNote: ").append(get(data, "description"));
+        if (RequestHelper.isFuel(data) && !get(data, "assignedBrand").isEmpty()) {
+            details.append("\nAssigned brand: ").append(get(data, "assignedBrand"));
         }
 
         if (!technician.isEmpty()) {
             details.append("\n\nTechnician: ").append(technician)
                     .append("\nPhone: ").append(phone);
+        } else if (!get(data, "garageName").isEmpty()) {
+            details.append("\n\nGarage: ").append(get(data, "garageName"))
+                    .append("\nPhone: ").append(get(data, "garagePhone"))
+                    .append("\nAddress: ").append(get(data, "garageAddress"));
         } else if (status.equals(RequestRepository.PENDING)) {
-            details.append("\n\nA technician will be assigned soon.");
+            if (RequestHelper.isFuel(data)) {
+                details.append("\n\nYour fuel is reserved. Delivery will be arranged soon.");
+            } else if (RequestHelper.isTowing(data)) {
+                details.append("\n\nA garage will be assigned soon.");
+            } else {
+                details.append("\n\nA technician will be assigned soon.");
+            }
         }
 
         Long rating = data.child("rating").getValue(Long.class);
@@ -347,9 +371,12 @@ public class RequestHistory extends AppCompatActivity {
                 new AlertDialog.Builder(this)
                         .setTitle("Cancel request")
                         .setMessage("Do you want to cancel this request?")
-                        .setPositiveButton("Yes, cancel", (d, w) ->
-                                RequestRepository.setStatus(requestId, RequestRepository.CANCELLED, null))
-                        .setNegativeButton("No", null)
+                        .setPositiveButton("Yes, cancel", (d, w) -> {
+                            RequestRepository.setStatus(requestId, RequestRepository.CANCELLED, null);
+                            if (RequestHelper.isFuel(data)) {
+                                FuelStock.release(data);   // give the reserved fuel back to the brand
+                            }
+                        }).setNegativeButton("No", null)
                         .show();
             });
         }

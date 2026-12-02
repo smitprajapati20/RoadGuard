@@ -56,11 +56,20 @@
             android:textColor="@color/secondary_text"
             android:textSize="13sp"/>
 
+        <!-- Fuel brand -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_input">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center_vertical|end"
+                android:layout_marginEnd="12dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_arrow_down" />
 
             <Spinner
                 android:id="@+id/spnFuelType"
@@ -69,18 +78,9 @@
                 android:background="@null"
                 android:paddingEnd="40dp"
                 android:popupBackground="@color/surface"
-                android:spinnerMode="dropdown"/>
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center_vertical|end"
-                android:layout_marginEnd="12dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_arrow_down"/>
+                android:spinnerMode="dropdown" />
         </FrameLayout>
 
-        <!-- Fuel brand -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -160,6 +160,15 @@
             android:textColor="@color/primary_text"
             android:textColorHint="@color/hint_text"
             android:textSize="15sp"/>
+
+        <!-- Fuel left today for the selected brand (filled in by RequestFuelHelp.java) -->
+        <TextView
+            android:id="@+id/txtStock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/secondary_text"
+            android:textSize="12sp"/>
 
         <!-- Estimated price: updates live as fuel type / quantity / rates change -->
         <LinearLayout
