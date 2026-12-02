@@ -55,4 +55,10 @@ public class RequestHelper {
                 .putExtra("description", UserRepository.str(d, "description"))
                 .putExtra("location", UserRepository.str(d, "location"));
     }
+
+    public static Intent againIntent(Context ctx, DataSnapshot d) {
+        Intent i = editIntent(ctx, d);
+        i.removeExtra("requestId");      // no id = saving creates a NEW request
+        return i;
+    }
 }

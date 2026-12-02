@@ -95,13 +95,14 @@ public class RequestFuelHelp extends AppCompatActivity {
 
         // Edit mode: pre-fill the form from the intent extras
         editId = getIntent().getStringExtra("requestId");
-        if (editId != null) {
+        if (getIntent().hasExtra("location")) {
             FuelType.setSelection(((ArrayAdapter<String>) FuelType.getAdapter()).getPosition(getIntent().getStringExtra("fuelType")));
             Brand.setSelection(((ArrayAdapter<String>) Brand.getAdapter()).getPosition(getIntent().getStringExtra("brand")));
             Quantity.setText(getIntent().getStringExtra("quantity"));
             Location.setText(getIntent().getStringExtra("location"));
-            Submit.setText("Update request");
+//            Submit.setText("Update request");
         }
+        if (editId != null) Submit.setText("Update request");
 
         Back.setOnClickListener(v -> finish());
 

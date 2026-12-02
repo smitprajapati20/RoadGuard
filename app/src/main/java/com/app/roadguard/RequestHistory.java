@@ -355,6 +355,14 @@ public class RequestHistory extends AppCompatActivity {
                         .putExtra("requestId", requestId));
             });
         }
+
+        if (status.equals(RequestRepository.COMPLETED) || status.equals(RequestRepository.CANCELLED)) {
+            addButton(container, "Request again", () -> {
+                dialog.dismiss();
+                startActivity(RequestHelper.againIntent(this, data));
+            });
+        }
+
         dialog.show();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_card);
