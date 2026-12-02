@@ -12,6 +12,10 @@ public class RequestHelper {
         return RequestFuelHelp.SERVICE_FUEL.equals(UserRepository.str(d, "serviceType"));
     }
 
+    public static boolean isTowing(DataSnapshot d) {
+        return RequestTowingHelp.SERVICE_TOWING.equals(UserRepository.str(d, "serviceType"));
+    }
+
     /** First line of a request card, e.g. "Fuel: Petrol (Indian Oil) - 5 liters". */
     public static String title(DataSnapshot d) {
         if (isFuel(d)) {
@@ -20,6 +24,9 @@ public class RequestHelper {
                     + " (" + UserRepository.str(d, "brand") + ")"
                     + (qty == null ? "" : " - " + RequestFuelHelp.formatQuantity(qty)
                     + " " + UserRepository.str(d, "unit"));
+        }
+        if (isTowing(d)) {
+            return "Towing: " + UserRepository.str(d, "vehicleType") + " - " + UserRepository.str(d, "issue");
         }
         return UserRepository.str(d, "vehicleType") + " - " + UserRepository.str(d, "issue");
     }
@@ -45,11 +52,22 @@ public class RequestHelper {
                     .putExtra("requestId", d.getKey())
                     .putExtra("fuelType", UserRepository.str(d, "fuelType"))
                     .putExtra("brand", UserRepository.str(d, "brand"))
+                    .putExtra("numberPlate", UserRepository.str(d, "numberPlate"))
                     .putExtra("quantity", qty == null ? "" : RequestFuelHelp.formatQuantity(qty))
+                    .putExtra("location", UserRepository.str(d, "location"));
+        }
+        if (isTowing(d)) {
+            return new Intent(ctx, RequestTowingHelp.class)
+                    .putExtra("requestId", d.getKey())
+                    .putExtra("vehicle", UserRepository.str(d, "vehicleType"))
+                    .putExtra("model", UserRepository.str(d, "vehicleModel"))
+                    .putExtra("numberPlate", UserRepository.str(d, "numberPlate"))
+                    .putExtra("issue", UserRepository.str(d, "issue"))
                     .putExtra("location", UserRepository.str(d, "location"));
         }
         return new Intent(ctx, RequestBatteryHelp.class)
                 .putExtra("requestId", d.getKey())
+                .putExtra("numberPlate", UserRepository.str(d, "numberPlate"))
                 .putExtra("vehicle", UserRepository.str(d, "vehicleType"))
                 .putExtra("issue", UserRepository.str(d, "issue"))
                 .putExtra("description", UserRepository.str(d, "description"))

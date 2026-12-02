@@ -21,5 +21,8 @@ public class Services extends AppCompatActivity {
 
         findViewById(R.id.cardFuel).setOnClickListener(v ->
                 startActivity(new Intent(this, RequestFuelHelp.class)));
+
+        findViewById(R.id.cardTowing).setOnClickListener(v ->
+                startActivity(new Intent(this, RequestTowingHelp.class)));
     }
 }

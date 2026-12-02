@@ -277,6 +277,12 @@ public class RequestHistory extends AppCompatActivity {
         details.append(RequestHelper.title(data))
                 .append("\nLocation: ").append(get(data, "location"));
 
+        if (!get(data, "vehicleModel").isEmpty()) {
+            details.append("\nVehicle model: ").append(get(data, "vehicleModel"));
+        }
+        if (!get(data, "numberPlate").isEmpty()) {
+            details.append("\nNumber plate: ").append(NumberPlate.format(get(data, "numberPlate")));
+        }
         if (RequestHelper.isFuel(data) && !RequestHelper.price(data).isEmpty()) {
             details.append("\nEstimated price: ").append(RequestHelper.price(data))
                     .append(" (").append(RequestHelper.rate(data)).append(")");

@@ -45,4 +45,14 @@
         <item>Shell</item>
         <item>Any available brand</item>
     </string-array>
+
+    <string-array name="towing_issues">
+        <item>Select the issue</item>
+        <item>Breakdown (engine or gearbox failure)</item>
+        <item>Accident / vehicle damaged</item>
+        <item>Flat tyre or wheel problem</item>
+        <item>Stuck in mud, ditch or sand</item>
+        <item>Vehicle will not start</item>
+        <item>Other</item>
+    </string-array>
 </resources>
