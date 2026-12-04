@@ -1,39 +1,61 @@
-
 package com.app.roadguard;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.core.content.ContextCompat;
 
-import com.google.android.gms.tasks.Task;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.ValueEventListener;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class RequestVehicleService extends AppCompatActivity {
 
-    // Value saved in Firebase for vehicle service requests
     public static final String SERVICE_VEHICLE_SERVICE = "vehicle_service";
 
-    // Screen views
-    Spinner VehicleType, IssuedParts;
+    Spinner VehicleType, IssuedParts, TechnicianSpinner;
     EditText Plate, Location;
     Button Submit;
-
     SharedPreferences sp;
 
     String editId;
     String buttonText;
+
+    ValueEventListener technicianListener;
+
+    List<Technician> availableTechnicians = new ArrayList<>();
+    boolean techniciansLoaded = false;
+
+    private static class Technician {
+        final String name;
+        final String phone;
+
+        Technician(String name, String phone) {
+            this.name = name;
+            this.phone = phone;
+        }
+
+        @Override
+        public String toString() {
+            return name + " - " + phone;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,30 +64,15 @@ public class RequestVehicleService extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_request_vehicle_service);
 
-        // Handle status bar and navigation bar spacing
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-
-            v.setPadding(
-                    systemBars.left,
-                    systemBars.top,
-                    systemBars.right,
-                    systemBars.bottom
-            );
-
-            return insets;
-        });
-
         sp = getSharedPreferences(ConstantSP.DataB, MODE_PRIVATE);
 
-        // Step 1: Connect Java variables with XML views
         VehicleType = findViewById(R.id.spnVehicleType);
         Plate = findViewById(R.id.edtNumberPlate);
         IssuedParts = findViewById(R.id.spnIssuedParts);
         Location = findViewById(R.id.edtLocation);
+        TechnicianSpinner = findViewById(R.id.spnTechnician);
         Submit = findViewById(R.id.btnSubmitRequest);
 
-        // Step 2: Set dropdown adapters
         VehicleType.setAdapter(
                 new PlaceholderAdapter(this, R.array.vehicle_types)
         );
@@ -74,16 +81,11 @@ public class RequestVehicleService extends AppCompatActivity {
                 new PlaceholderAdapter(this, R.array.vehicle_service_parts)
         );
 
-        // Step 3: Check whether this is a new or existing request
         editId = getIntent().getStringExtra("requestId");
 
-        // Fill existing request details
         if (getIntent().hasExtra("location")) {
 
-            selectItem(
-                    VehicleType,
-                    getIntent().getStringExtra("vehicle")
-            );
+            selectItem(VehicleType, getIntent().getStringExtra("vehicle"));
 
             Plate.setText(
                     NumberPlate.format(
@@ -91,102 +93,286 @@ public class RequestVehicleService extends AppCompatActivity {
                     )
             );
 
-            selectItem(
-                    IssuedParts,
-                    getIntent().getStringExtra("issue")
-            );
+            selectItem(IssuedParts, getIntent().getStringExtra("issue"));
 
             Location.setText(
                     getIntent().getStringExtra("location")
             );
         }
 
-        // Set button text according to request type
-        if (editId == null) {
-            buttonText = "Request Mechanic";
-        } else {
-            buttonText = "Update request";
-        }
+        buttonText = editId == null
+                ? "Request Mechanic"
+                : "Update request";
 
         Submit.setText(buttonText);
 
-        // Step 4: Button click listeners
+        if (editId == null) {
+            loadAvailableTechnicians();
+        } else {
+            TechnicianSpinner.setVisibility(View.GONE);
+        }
+
         findViewById(R.id.txtBack).setOnClickListener(v -> finish());
 
         Submit.setOnClickListener(v -> saveRequest());
     }
 
-    // Step 5: Validate and save request in Firebase
+    private void loadAvailableTechnicians() {
+
+        Submit.setEnabled(false);
+        TechnicianSpinner.setEnabled(false);
+
+        technicianListener = new ValueEventListener() {
+
+            @Override
+            public void onDataChange(DataSnapshot snapshot) {
+
+                availableTechnicians.clear();
+
+                for (String[] item : RequestHistory.TECHNICIANS) {
+
+                    boolean occupied = false;
+
+                    for (DataSnapshot request : snapshot.getChildren()) {
+
+                        String status = request.child("status")
+                                .getValue(String.class);
+
+                        String serviceType = request.child("serviceType")
+                                .getValue(String.class);
+
+                        String phone = request.child("technicianPhone")
+                                .getValue(String.class);
+
+                        boolean relevantService =
+                                "battery".equals(serviceType)
+                                        || SERVICE_VEHICLE_SERVICE.equals(serviceType);
+
+                        if (RequestRepository.ASSIGNED.equals(status)
+                                && relevantService
+                                && item[1].equals(phone)) {
+
+                            occupied = true;
+                            break;
+                        }
+                    }
+
+                    if (!occupied) {
+                        availableTechnicians.add(
+                                new Technician(item[0], item[1])
+                        );
+                    }
+                }
+
+                setTechnicianAdapter();
+
+                techniciansLoaded = true;
+
+                TechnicianSpinner.setEnabled(true);
+                Submit.setEnabled(!availableTechnicians.isEmpty());
+
+                if (availableTechnicians.isEmpty()) {
+
+                    Toast.makeText(
+                            RequestVehicleService.this,
+                            "No technician is currently available.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+            }
+
+            @Override
+            public void onCancelled(DatabaseError error) {
+
+                techniciansLoaded = false;
+                Submit.setEnabled(false);
+
+                Toast.makeText(
+                        RequestVehicleService.this,
+                        "Could not load technicians: " + error.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show();
+            }
+        };
+
+        RequestRepository.requests()
+                .addValueEventListener(technicianListener);
+    }
+
+    private void setTechnicianAdapter() {
+
+        List<Technician> items = new ArrayList<>();
+
+        items.add(null);
+        items.addAll(availableTechnicians);
+
+        ArrayAdapter<Technician> adapter =
+                new ArrayAdapter<Technician>(
+                        this,
+                        R.layout.item_spinner,
+                        items
+                ) {
+
+                    @Override
+                    public View getView(
+                            int position,
+                            View convertView,
+                            ViewGroup parent
+                    ) {
+
+                        return tint(
+                                (TextView) super.getView(
+                                        position,
+                                        convertView,
+                                        parent
+                                ),
+                                position
+                        );
+                    }
+
+                    @Override
+                    public View getDropDownView(
+                            int position,
+                            View convertView,
+                            ViewGroup parent
+                    ) {
+
+                        return tint(
+                                (TextView) super.getDropDownView(
+                                        position,
+                                        convertView,
+                                        parent
+                                ),
+                                position
+                        );
+                    }
+
+                    private View tint(TextView textView, int position) {
+
+                        if (position == 0) {
+                            textView.setText("Select technician");
+                        }
+
+                        textView.setTextColor(
+                                ContextCompat.getColor(
+                                        RequestVehicleService.this,
+                                        position == 0
+                                                ? R.color.hint_text
+                                                : R.color.primary_text
+                                )
+                        );
+
+                        return textView;
+                    }
+                };
+
+        TechnicianSpinner.setAdapter(adapter);
+        TechnicianSpinner.setSelection(0);
+    }
+
     private void saveRequest() {
 
-        // Validate vehicle type
         if (VehicleType.getSelectedItemPosition() == 0) {
+
             Toast.makeText(
                     this,
                     "Select vehicle type",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
-        // Validate number plate
         String plate = NumberPlate.clean(
                 Plate.getText().toString()
         );
 
         if (!NumberPlate.isValid(plate)) {
-            Plate.setError("Enter a valid number plate, e.g. GJ01AB1234");
+
+            Plate.setError(
+                    "Enter a valid number plate, e.g. GJ01AB1234"
+            );
+
             Plate.requestFocus();
             return;
         }
 
-        // Validate vehicle part
         if (IssuedParts.getSelectedItemPosition() == 0) {
+
             Toast.makeText(
                     this,
                     "Select the vehicle part with an issue",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
-        // Validate location
         String location = Location.getText().toString().trim();
 
         if (location.isEmpty()) {
+
             Location.setError("Enter your location");
             Location.requestFocus();
+
             return;
         }
 
         if (location.length() < 5) {
+
             Location.setError("Enter a more detailed location");
             Location.requestFocus();
+
             return;
         }
 
-        // Get logged-in user ID
+        Technician selectedTechnician = null;
+
+        if (editId == null) {
+
+            if (!techniciansLoaded) {
+
+                Toast.makeText(
+                        this,
+                        "Please wait while technicians are loading",
+                        Toast.LENGTH_SHORT
+                ).show();
+
+                return;
+            }
+
+            if (TechnicianSpinner.getSelectedItemPosition() <= 0) {
+
+                Toast.makeText(
+                        this,
+                        "Select an available technician",
+                        Toast.LENGTH_SHORT
+                ).show();
+
+                return;
+            }
+
+            selectedTechnician =
+                    (Technician) TechnicianSpinner.getSelectedItem();
+        }
+
         String userId = sp.getString(ConstantSP.userid, "");
 
         if (userId.isEmpty()) {
+
             Toast.makeText(
                     this,
                     "Session expired. Please log in again.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 
-        // Generate a new ID or use the existing request ID
-        String id;
+        String id = editId == null
+                ? RequestRepository.newId()
+                : editId;
 
-        if (editId == null) {
-            id = RequestRepository.newId();
-        } else {
-            id = editId;
-        }
-
-        // Prepare request data
         Map<String, Object> request = new HashMap<>();
 
         request.put(
@@ -203,7 +389,6 @@ public class RequestVehicleService extends AppCompatActivity {
 
         request.put("location", location);
 
-        // Add user details only when creating a new request
         if (editId == null) {
 
             request.put("userId", userId);
@@ -218,72 +403,85 @@ public class RequestVehicleService extends AppCompatActivity {
                     sp.getString(ConstantSP.contact, "")
             );
 
+            request.put("serviceType", SERVICE_VEHICLE_SERVICE);
+
             request.put(
-                    "serviceType",
-                    SERVICE_VEHICLE_SERVICE
+                    "technicianName",
+                    selectedTechnician.name
+            );
+
+            request.put(
+                    "technicianPhone",
+                    selectedTechnician.phone
             );
         }
 
-        // Save request in Firebase
         setButtonLoading(true);
 
-        Task<Void> task;
+        final Technician technicianToAssign = selectedTechnician;
 
         if (editId == null) {
 
-            // Create new request
-            task = RequestRepository.create(id, request);
+            RequestRepository.createVehicleServiceWithTechnician(
+                            id,
+                            request,
+                            technicianToAssign.phone
+                    )
+                    .addOnSuccessListener(unused -> {
+
+                        Toast.makeText(
+                                this,
+                                "Request sent! Technician assigned: "
+                                        + technicianToAssign.name,
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        startActivity(
+                                new Intent(this, RequestHistory.class)
+                        );
+
+                        finish();
+                    })
+                    .addOnFailureListener(e -> {
+
+                        setButtonLoading(false);
+
+                        Toast.makeText(
+                                this,
+                                e.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    });
 
         } else {
 
-            // Update existing request
-            task = RequestRepository.update(id, request);
+            RequestRepository.update(id, request)
+                    .addOnSuccessListener(unused -> {
+
+                        Toast.makeText(
+                                this,
+                                "Request updated",
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        finish();
+                    })
+                    .addOnFailureListener(e -> {
+
+                        setButtonLoading(false);
+
+                        Toast.makeText(
+                                this,
+                                "Could not save request: " + e.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    });
         }
-
-        task.addOnSuccessListener(unused -> {
-
-            if (editId == null) {
-
-                Toast.makeText(
-                        this,
-                        "Request sent! Status: Pending",
-                        Toast.LENGTH_LONG
-                ).show();
-
-                startActivity(
-                        new Intent(this, RequestHistory.class)
-                );
-
-            } else {
-
-                Toast.makeText(
-                        this,
-                        "Request updated",
-                        Toast.LENGTH_LONG
-                ).show();
-            }
-
-            finish();
-        });
-
-        task.addOnFailureListener(e -> {
-
-            setButtonLoading(false);
-
-            Toast.makeText(
-                    this,
-                    "Could not save request: " + e.getMessage(),
-                    Toast.LENGTH_LONG
-            ).show();
-        });
     }
 
-    // Select an item in the spinner using its text
     private void selectItem(Spinner spinner, String text) {
 
-        if (text == null) {
-            return;
-        }
+        if (text == null) return;
 
         for (int i = 0; i < spinner.getCount(); i++) {
 
@@ -295,18 +493,24 @@ public class RequestVehicleService extends AppCompatActivity {
         }
     }
 
-    // Disable submit button while Firebase is saving
     private void setButtonLoading(boolean loading) {
 
-        if (loading) {
+        Submit.setEnabled(!loading);
 
-            Submit.setEnabled(false);
-            Submit.setText("Sending...");
+        Submit.setText(
+                loading ? "Sending..." : buttonText
+        );
+    }
 
-        } else {
+    @Override
+    protected void onDestroy() {
 
-            Submit.setEnabled(true);
-            Submit.setText(buttonText);
+        super.onDestroy();
+
+        if (technicianListener != null) {
+
+            RequestRepository.requests()
+                    .removeEventListener(technicianListener);
         }
     }
 }

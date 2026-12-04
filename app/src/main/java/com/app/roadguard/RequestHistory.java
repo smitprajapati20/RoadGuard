@@ -40,7 +40,7 @@ import java.util.Random;
 
 public class RequestHistory extends AppCompatActivity {
 
-    private static final String[][] TECHNICIANS = {
+     static final String[][] TECHNICIANS = {
             {"Rahul Sharma", "9876543210"},
             {"Amit Patel", "9876501234"},
             {"Suresh Kumar", "9898989898"},

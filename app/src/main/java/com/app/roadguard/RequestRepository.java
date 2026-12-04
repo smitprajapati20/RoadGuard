@@ -8,6 +8,7 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.MutableData;
 import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.Transaction;
+import com.google.android.gms.tasks.TaskCompletionSource;
 
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +23,67 @@ public class RequestRepository {
 
     public static DatabaseReference requests() {
         return UserRepository.users().getParent().child("requests");
+    }
+
+    public static Task<Void> createVehicleServiceWithTechnician(
+            String id, Map<String, Object> fields, String technicianPhone) {
+
+        TaskCompletionSource<Void> result = new TaskCompletionSource<>();
+
+        requests().runTransaction(new Transaction.Handler() {
+            @Override
+            public Transaction.Result doTransaction(MutableData data) {
+
+                for (MutableData existing : data.getChildren()) {
+
+                    String status = existing.child("status").getValue(String.class);
+                    String serviceType = existing.child("serviceType").getValue(String.class);
+                    String assignedPhone = existing.child("technicianPhone").getValue(String.class);
+
+                    boolean relevantService =
+                            "battery".equals(serviceType)
+                                    || "vehicle_service".equals(serviceType);
+
+                    boolean activeAssignment = ASSIGNED.equals(status);
+                    boolean sameTechnician = technicianPhone.equals(assignedPhone);
+
+                    if (relevantService && activeAssignment && sameTechnician) {
+                        return Transaction.abort();
+                    }
+                }
+
+                Map<String, Object> request = new HashMap<>(fields);
+
+                request.put("requestId", id);
+                request.put("status", ASSIGNED);
+                request.put("createdAt", System.currentTimeMillis());
+                request.put("updatedAt", System.currentTimeMillis());
+                request.put("statusUpdatedAt", System.currentTimeMillis());
+
+                data.child(id).setValue(request);
+
+                return Transaction.success(data);
+            }
+
+            @Override
+            public void onComplete(DatabaseError error, boolean committed,
+                                   DataSnapshot snapshot) {
+
+                if (error != null) {
+                    result.setException(error.toException());
+
+                } else if (!committed) {
+                    result.setException(new Exception(
+                            "This technician is no longer available. Please select another technician."
+                    ));
+
+                } else {
+                    result.setResult(null);
+                }
+            }
+        });
+
+        return result.getTask();
     }
 
     public static String newId() { return requests().push().getKey(); }
