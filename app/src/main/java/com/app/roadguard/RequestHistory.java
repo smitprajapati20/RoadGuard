@@ -3,6 +3,7 @@ package com.app.roadguard;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -52,6 +53,12 @@ public class RequestHistory extends AppCompatActivity {
     List<DataSnapshot> allRequests = new ArrayList<>();
     ValueEventListener listener;
 
+    // Status filter (buttons are built in showFilters())
+    private static final String[] FILTER_KEYS = {"all", "pending", "assigned", "completed", "cancelled"};
+    private static final String[] FILTER_NAMES = {"All", "Pending", "Assigned", "Completed", "Cancelled"};
+    String filter = "all";
+    LinearLayout filterRow;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -63,6 +70,7 @@ public class RequestHistory extends AppCompatActivity {
         requests = RequestRepository.requests();
         requestList = findViewById(R.id.requestList);
         txtEmpty = findViewById(R.id.txtEmpty);
+        filterRow = findViewById(R.id.filterRow);
 
         findViewById(R.id.txtBack).setOnClickListener(v -> finish());
 
@@ -180,13 +188,61 @@ public class RequestHistory extends AppCompatActivity {
         }
     }
 
+    // ---------------------------------------------------------------- status filter
+
+    private int count(String key) {
+        int n = 0;
+        for (DataSnapshot d : allRequests) {
+            if (key.equals("all") || get(d, "status").equals(key)) n++;
+        }
+        return n;
+    }
+
+    /** One button per status, with a count. The selected one is filled. */
+    private void showFilters() {
+        filterRow.removeAllViews();
+        for (int i = 0; i < FILTER_KEYS.length; i++) {
+            String key = FILTER_KEYS[i];
+            boolean on = key.equals(filter);
+
+            TextView chip = new TextView(this);
+            chip.setText(FILTER_NAMES[i] + " (" + count(key) + ")");
+            chip.setTextSize(14);
+            chip.setTypeface(null, Typeface.BOLD);
+            chip.setPadding(dp(16), dp(10), dp(16), dp(10));
+            chip.setBackgroundResource(on ? R.drawable.bg_primary_button : R.drawable.bg_card);
+            chip.setTextColor(getColor(on ? R.color.button_text : R.color.primary_text));
+
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            p.setMarginEnd(dp(8));
+            filterRow.addView(chip, p);
+
+            chip.setOnClickListener(v -> {
+                filter = key;
+                showRequests();
+            });
+        }
+    }
+
     private void showRequests() {
         requestList.removeAllViews();
-        txtEmpty.setVisibility(allRequests.isEmpty() ? View.VISIBLE : View.GONE);
+        showFilters();
+
+        // only the requests that match the selected status
+        List<DataSnapshot> shown = new ArrayList<>();
+        for (DataSnapshot d : allRequests) {
+            if (filter.equals("all") || get(d, "status").equals(filter)) shown.add(d);
+        }
+
+        txtEmpty.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
+        txtEmpty.setText(allRequests.isEmpty()
+                ? "No requests yet\nYour battery and fuel requests will appear here."
+                : "No " + filter + " requests\nTry another filter.");
 
         String lastGroup = null;
 
-        for (DataSnapshot data : allRequests) {
+        for (DataSnapshot data : shown) {
             long created = getTime(data);
             String group = created > 0 ? dayKey(created) : "none";
 
@@ -254,6 +310,21 @@ public class RequestHistory extends AppCompatActivity {
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             subParams.topMargin = dp(4);
             texts.addView(txtSub, subParams);
+
+            // Towing: one-tap call to the assigned garage, straight from the list
+            String garagePhone = get(data, "garagePhone");
+            if (RequestHelper.isTowing(data) && status.equals(RequestRepository.ASSIGNED) && !garagePhone.isEmpty()) {
+                ImageView call = new ImageView(this);
+                call.setImageResource(R.drawable.ic_phone);
+                call.setColorFilter(getColor(R.color.selected_icon));
+                call.setBackgroundResource(R.drawable.bg_icon_tile);
+                call.setPadding(dp(10), dp(10), dp(10), dp(10));
+                call.setContentDescription("Call " + get(data, "garageName"));
+                LinearLayout.LayoutParams callParams = new LinearLayout.LayoutParams(dp(40), dp(40));
+                callParams.setMarginStart(dp(12));
+                card.addView(call, callParams);
+                call.setOnClickListener(v -> dial(garagePhone));
+            }
 
             ImageView arrow = new ImageView(this);
             arrow.setImageResource(R.drawable.ic_chevron_right);
@@ -354,6 +425,12 @@ public class RequestHistory extends AppCompatActivity {
         detailParams.topMargin = dp(12);
         container.addView(txtDetails, detailParams);
 
+        // Contact the assigned towing garage (opens the dialer)
+        String garagePhone = get(data, "garagePhone");
+        if (RequestHelper.isTowing(data) && status.equals(RequestRepository.ASSIGNED) && !garagePhone.isEmpty()) {
+            addButton(container, "Call " + get(data, "garageName"), () -> dial(garagePhone));
+        }
+
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Request Details")
                 .setView(scrollView)
@@ -400,6 +477,11 @@ public class RequestHistory extends AppCompatActivity {
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_card);
         }
+    }
+
+    /** Opens the phone dialer with the number filled in (no permission needed). */
+    private void dial(String phone) {
+        startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone)));
     }
 
     private void addButton(LinearLayout parent, String text, Runnable action) {

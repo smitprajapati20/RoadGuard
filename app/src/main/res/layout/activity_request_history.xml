@@ -89,6 +89,19 @@
                 android:textColor="@color/secondary_text"
                 android:textSize="14sp"/>
 
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/filterRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"/>
+            </HorizontalScrollView>
+
             <!-- Empty state: shown by RequestHistory.java when there are no requests -->
             <TextView
                 android:id="@+id/txtEmpty"
