@@ -23,10 +23,12 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.Query;
+import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
@@ -42,7 +44,13 @@ public class RequestHistory extends AppCompatActivity {
             {"Rahul Sharma", "9876543210"},
             {"Amit Patel", "9876501234"},
             {"Suresh Kumar", "9898989898"},
-            {"Imran Khan", "9123456780"}
+            {"Imran Khan", "9123456780"},
+            {"Karan Mehta", "9876123450"},
+            {"Vishal Shah", "9812345670"},
+            {"Rohit Verma", "9901234567"},
+            {"Deepak Joshi", "9823456710"},
+            {"Arjun Desai", "9765432108"},
+            {"Nikhil Patel", "9890123456"}
     };
     private static final long ASSIGN_AFTER_MS = 60000;
 
@@ -442,27 +450,29 @@ public class RequestHistory extends AppCompatActivity {
                 dialog.dismiss();
                 startActivity(RequestHelper.editIntent(this, data));
             });
+        }
 
-            addButton(container, "Cancel request", () -> {
+        // Assigned: the user can close it as resolved
+        if (status.equals(RequestRepository.ASSIGNED)) {
+            addButton(container, "Mark as resolved", () -> {
                 dialog.dismiss();
-                new AlertDialog.Builder(this)
-                        .setTitle("Cancel request")
-                        .setMessage("Do you want to cancel this request?")
-                        .setPositiveButton("Yes, cancel", (d, w) -> {
-                            RequestRepository.setStatus(requestId, RequestRepository.CANCELLED, null);
-                            if (RequestHelper.isFuel(data)) {
-                                FuelStock.release(data);   // give the reserved fuel back to the brand
-                            }
-                        }).setNegativeButton("No", null)
-                        .show();
+                resolveRequest(requestId);
             });
         }
 
-        if (status.equals(RequestRepository.ASSIGNED)) {
-            addButton(container, "Service completed - give feedback", () -> {
+        // Cancel: while pending or assigned
+        if (status.equals(RequestRepository.PENDING) || status.equals(RequestRepository.ASSIGNED)) {
+            addButton(container, "Cancel request", () -> {
                 dialog.dismiss();
-                startActivity(new Intent(this, Feedback.class)
-                        .putExtra("requestId", requestId));
+                cancelRequest(requestId, data);
+            });
+        }
+
+        // Resolved but not rated yet
+        if (status.equals(RequestRepository.COMPLETED) && data.child("rating").getValue(Long.class) == null) {
+            addButton(container, "Rate this service", () -> {
+                dialog.dismiss();
+                startActivity(new Intent(this, Feedback.class).putExtra("requestId", requestId));
             });
         }
 
@@ -477,6 +487,64 @@ public class RequestHistory extends AppCompatActivity {
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_card);
         }
+    }
+
+    // ---------------------------------------------------------------- cancel / resolve
+
+    private void cancelRequest(String requestId, DataSnapshot data) {
+        new AlertDialog.Builder(this)
+                .setTitle("Cancel request")
+                .setMessage("Do you want to cancel this request?")
+                .setPositiveButton("Yes, cancel", (d, w) -> {
+                    Map<String, Object> extra = new HashMap<>();
+                    extra.put("cancelledAt", ServerValue.TIMESTAMP);
+                    extra.put("cancelledBy", "user");
+
+                    RequestRepository.changeStatus(requestId, RequestRepository.CANCELLED,
+                            Arrays.asList(RequestRepository.PENDING, RequestRepository.ASSIGNED), extra,
+                            (changed, now) -> {
+                                if (changed) {
+                                    if (RequestHelper.isFuel(data)) {
+                                        FuelStock.release(data);   // give the reserved fuel back to the brand
+                                    }
+                                    Toast.makeText(this, "Request cancelled", Toast.LENGTH_SHORT).show();
+                                } else {
+                                    Toast.makeText(this, "This request is already " + now + " and cannot be cancelled.",
+                                            Toast.LENGTH_LONG).show();
+                                }
+                            });
+                })
+                .setNegativeButton("No", null)
+                .show();
+    }
+
+    private void resolveRequest(String requestId) {
+        new AlertDialog.Builder(this)
+                .setTitle("Mark as resolved")
+                .setMessage("Has your problem been resolved?")
+                .setPositiveButton("Yes, resolved", (d, w) -> {
+                    Map<String, Object> extra = new HashMap<>();
+                    extra.put("resolvedAt", ServerValue.TIMESTAMP);
+                    extra.put("resolvedBy", "user");
+
+                    RequestRepository.changeStatus(requestId, RequestRepository.COMPLETED,
+                            Arrays.asList(RequestRepository.ASSIGNED), extra, (changed, now) -> {
+                                if (!changed) {
+                                    Toast.makeText(this, "This request is already " + now + ".", Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+                                // the rating is optional
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Marked as resolved")
+                                        .setMessage("Would you like to rate this service?")
+                                        .setPositiveButton("Rate now", (d2, w2) -> startActivity(
+                                                new Intent(this, Feedback.class).putExtra("requestId", requestId)))
+                                        .setNegativeButton("Skip", null)
+                                        .show();
+                            });
+                })
+                .setNegativeButton("No", null)
+                .show();
     }
 
     /** Opens the phone dialer with the number filled in (no permission needed). */
