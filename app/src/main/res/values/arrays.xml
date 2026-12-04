@@ -55,4 +55,18 @@
         <item>Vehicle will not start</item>
         <item>Other</item>
     </string-array>
+
+    <string-array name="vehicle_service_parts">
+        <item>Select vehicle part</item>
+        <item>Engine</item>
+        <item>Battery</item>
+        <item>Brakes</item>
+        <item>Clutch</item>
+        <item>Tyres</item>
+        <item>Lights</item>
+        <item>Suspension</item>
+        <item>Steering</item>
+        <item>Cooling System</item>
+        <item>Other</item>
+    </string-array>
 </resources>

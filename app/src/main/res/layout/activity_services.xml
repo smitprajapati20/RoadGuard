@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:background="@color/main_background"
     android:fillViewport="true"
     android:scrollbars="none"
@@ -107,7 +108,7 @@
                         android:layout_gravity="center"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_battery"
-                        android:tint="@color/selected_icon"/>
+                        app:tint="@color/selected_icon"/>
                 </FrameLayout>
 
                 <TextView
@@ -178,7 +179,7 @@
                         android:layout_gravity="center"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_fuel"
-                        android:tint="@color/selected_icon"/>
+                        app:tint="@color/selected_icon"/>
                 </FrameLayout>
 
                 <TextView
@@ -238,6 +239,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:background="@drawable/bg_card"
+        android:layout_marginEnd="6dp"
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
@@ -257,7 +259,7 @@
                         android:layout_gravity="center"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_towing"
-                        android:tint="@color/selected_icon"/>
+                        app:tint="@color/selected_icon"/>
              </FrameLayout>
 
             <TextView
@@ -301,7 +303,79 @@
                     android:src="@drawable/ic_chevron_right"/>
             </LinearLayout>
         </LinearLayout>
-       </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cardVehicleSevice"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginStart="6dp"
+                android:foreground="?attr/selectableItemBackground"
+                android:minHeight="150dp"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <FrameLayout
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:importantForAccessibility="no">
+
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_vehicle_service"
+                        app:tint="@color/selected_icon"/>
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:text="Vehicle Service"
+                    android:textColor="@color/primary_text"
+                    android:textSize="17sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Basic Vehicle service of specific parts"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="12sp"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Request"
+                        android:textColor="@color/selected_icon"
+                        android:textSize="13sp"
+                        android:textStyle="bold"/>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_chevron_right"/>
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
 
         <!-- How it works -->
         <TextView
